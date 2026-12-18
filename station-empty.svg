@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150">
+<defs><linearGradient id="body" x2="0" y2="1"><stop stop-color="#eee0e2"/><stop offset="1" stop-color="#a89abb"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#9aa8c9"/><stop offset="1" stop-color="#575d8e"/></linearGradient><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="5" stitchTiles="stitch"/></filter><clipPath id="pod"><path d="M17 122q-2-27 13-52 23-40 69-40t69 39q16 23 15 53Z"/></clipPath></defs>
+<path d="M150 54V17m-10 10 10-4 13 3" fill="none" stroke="#c1b0c4" stroke-linecap="round" stroke-width="5"/><circle cx="151" cy="15" r="5" fill="#f3cfaf"/>
+<path d="M17 122q-2-27 13-52 23-40 69-40t69 39q16 23 15 53Z" fill="url(#body)" stroke="#796c96" stroke-width="4"/>
+<path d="M24 102q79 10 153-1M41 62q53-11 116 0" fill="none" stroke="#f3e4df" stroke-width="5" opacity=".68"/>
+<path d="M75 125V93q0-21 25-23 25 2 25 23v32" fill="#8384ac" stroke="#74678a" stroke-width="3"/>
+<circle cx="100" cy="96" r="13" fill="#e1d2e1"/><path d="M94 96h12m-6-6v12" stroke="#625d83" stroke-width="2.8" stroke-linecap="round"/>
+<circle cx="46" cy="95" r="12" fill="url(#glass)" stroke="#f3e3dd" stroke-width="4"/>
+<circle cx="154" cy="95" r="12" fill="url(#glass)" stroke="#f3e3dd" stroke-width="4"/>
+<rect width="200" height="150" opacity=".23" filter="url(#grain)" clip-path="url(#pod)" style="mix-blend-mode:multiply"/>
+<path d="M24 116h150q12 0 12 10t-12 10H24q-11 0-11-10t11-10Z" fill="#9b8aa9" stroke="#756881" stroke-width="3"/><path d="M26 122h147" stroke="#dfc4cf" stroke-width="2.5" opacity=".8"/>
+</svg>
