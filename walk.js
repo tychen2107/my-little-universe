@@ -1,5 +1,5 @@
 import {stationSkins,resolveSkin,suggestSkin} from "./station-skins.mjs";
-import {layoutKey,appUrl,decodeLayout,readPlaces,landing,vacancySites,protectedOverlap} from "./layout.mjs?v=8";
+import {layoutKey,appUrl,decodeLayout,readPlaces,landing,vacancySites,protectedOverlap,clinicSite} from "./layout.mjs?v=9-clinic";
 import {shiftSky} from "./stars.js?v=7";
 import {length,height,decks,ladders,deck,bound,route} from "./terrain.mjs?v=6";
 const stock=[
@@ -12,7 +12,8 @@ const stock=[
  {x:1233,floor:"right",name:"小金庫",art:"station-7.webp",path:"little-vault",desc:"看看小金庫裡，各筆資產都過得好不好。"},
  {x:1353,floor:"lookout",name:"亭有錢途",art:"station-8.webp",path:"my-life-space",desc:"外幣、基金、保險與旅行帳本都在裡面。"},
  {x:690,floor:"crown",name:"股股有錢賺",art:"station-9.webp",path:"gugu-stock",desc:"分配、持股和股息，可以慢慢整理。"},
- {x:1545,floor:"river",name:"億起有錢",art:"station-10.webp",path:"billion-together",desc:"小屋裡裝著存錢目標、貸款和購屋帳本。"}
+ {x:1545,floor:"river",name:"億起有錢",art:"station-10.webp",path:"billion-together",desc:"小屋裡裝著存錢目標、貸款和購屋帳本。"},
+ {x:1320,floor:"river",name:"健康人森",art:"station-11.webp",path:"healthy-life",desc:"星海小診所，記下血壓、身體數值與健康提醒。人生漫長，身體健康。"}
 ];
 const $=id=>document.getElementById(id),world=$("world"),marker=$("marker"),wash=$("wash"),view=$("view"),mapScroll=$("mapScroll"),panel=$("panel"),enter=$("enter"),note=$("sceneNote");
 const base="https://tychen2107.github.io/";
@@ -318,6 +319,15 @@ function editOwn(lot,existing){
   panel.close();if(adding){adding=false;showEditMode();}else renderHomes();homes.find(el=>el.dataset.lot===lot)?.focus({preventScroll:true});
  };
  show(existing?"編輯小屋":"幫空屋加一個 App","小站管理",[form]);name.focus();
+}
+// A new built-in house must not land on a house or pet the user has moved.
+let oldPositions;try{oldPositions=JSON.parse(stored||"null")?.positions}catch{}
+if(!Object.hasOwn(oldPositions??{},"healthy-life")){
+ const clinicLot=lots.find(l=>positions[l.id]==="healthy-life");
+ if(clinicLot){
+  const site=clinicSite(clinicLot,lots,positions,places,decks,ladders,petFootprints(),houseGap());
+  if(site){places={...places,[clinicLot.id]:site};if(stored)persistLayout();}
+ }
 }
 $("moveHomes").onclick=()=>beginEdit("move");
 $("addHomes").onclick=()=>beginEdit("add");

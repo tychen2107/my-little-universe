@@ -58,3 +58,13 @@ export function vacancySites(lots,state,places,decks,gap=158,canPlace=()=>true){
 }
 
 export const protectedOverlap=(p,width,others,padding=4)=>others.some(a=>a.floor===p.floor&&Math.abs(a.x-p.x)<(a.width+width)/2+padding);
+
+// Choose a vacant site for a newly introduced default home without moving
+// stored houses or animals. Prefer the designed location and avoid ladders.
+export function clinicSite(clinicLot,lots,state,places,decks,ladders,pets,gap=166){
+ const occupied=lots.filter(l=>l.id!==clinicLot.id&&state[l.id]).map(l=>({...l,...places[l.id]}));
+ const possible=[clinicLot,...decks.flatMap(d=>Array.from({length:Math.max(0,Math.floor((d.b-d.a-100)/20)+1)},(_,i)=>({x:d.a+50+i*20,floor:d.id})))];
+ const eligible=p=>{const d=decks.find(v=>v.id===p.floor);return d&&p.x>=d.a+45&&p.x<=d.b-45&&!occupied.some(v=>v.floor===p.floor&&Math.abs(v.x-p.x)<gap)&&!protectedOverlap(p,78,pets,6)};
+ const location=possible.find(p=>eligible(p)&&!ladders.some(l=>(l.lo===p.floor||l.hi===p.floor)&&Math.abs(l.x-p.x)<65))??possible.find(eligible);
+ return location?{x:location.x,floor:location.floor}:null;
+}
