@@ -233,3 +233,23 @@ header .edit-actions .move-toggle{white-space:nowrap;min-height:38px;padding:.28
 .yard-form .skin-tile input{position:absolute;width:1px;height:1px;min-height:0;margin:0;padding:0;opacity:0}
 .skin-preview{display:block;object-fit:contain;width:min(100%,77px);height:57px}
 dialog{overscroll-behavior:contain}
+
+/* Star guide: original app icons, independent from the watercolor map. */
+.guide-panel{padding:1rem 1.1rem 1.15rem;width:min(94vw,460px);max-height:88dvh;color:#494369;background:#fffaf5}
+.guide-panel h2{margin:.1rem 0 .8rem}
+.guide-list{display:grid;gap:.95rem}
+.guide-group{min-width:0}
+.guide-category{margin:0 0 .28rem;padding:.38rem .65rem;border-radius:.55rem;background:#ede7f4;color:#6a5689;font-size:.86rem;font-weight:700;letter-spacing:.05em}
+.guide-group[data-category="日常生活"] .guide-category{background:#e5efe8;color:#4b725e}
+.guide-group[data-category="旅遊與健康"] .guide-category{background:#f6e9df;color:#885f49}
+.guide-group[data-category="其他"] .guide-category{background:#ececf5;color:#5e628a}
+.guide-panel .guide-link{min-height:65px;margin:0;padding:.45rem .2rem;display:flex;align-items:center;gap:.75rem;background:transparent;border-bottom:1px solid #e9e0e5;border-radius:0;color:#46405c;box-shadow:none;text-decoration:none}
+.guide-panel .guide-link:last-child{border-bottom:none}
+.guide-panel .guide-link:hover,.guide-panel .guide-link:focus-visible{background:#f3edf5;border-radius:.55rem}
+.guide-panel .guide-icon{width:49px;height:49px;object-fit:contain;flex:none;border-radius:10px;background:transparent}
+.guide-copy{min-width:0;flex:1;display:grid;gap:.18rem;line-height:1.35}
+.guide-copy strong{font-size:1rem;font-weight:750;overflow-wrap:anywhere}
+.guide-copy small{font-size:.82rem;font-weight:400;color:#6f667d;line-height:1.45;overflow-wrap:anywhere}
+.guide-arrow{font-size:1.4rem;font-weight:400;color:#a397b2;padding-right:.2rem}
+.yard-form select{min-width:0;width:100%;font:inherit;min-height:44px;border-radius:.6rem;border:1px solid #ab9dbf;background:#fffaf7;color:#393450;padding:.4rem .65rem}
+@media(max-width:340px){.guide-panel{padding:.8rem}.guide-panel .guide-icon{width:43px;height:43px}.guide-panel .guide-link{gap:.5rem}}

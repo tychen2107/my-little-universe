@@ -11,7 +11,7 @@ export function decodeLayout(raw,stock,slots){
   if(typeof a?.id!=="string"||!/^own-[\da-z-]+$/.test(a.id)||typeof a.name!=="string"||typeof a.url!=="string")continue;
   const name=a.name.trim().slice(0,20),url=appUrl(a.url);
   const skin=resolveSkin(a.skin);
-  if(name&&url)own.set(a.id,{id:a.id,name,url,skin:skin.id,art:skin.art,desc:"你自己加入的太空小站。",custom:true});
+  if(name&&url)own.set(a.id,{id:a.id,name,url,skin:skin.id,art:skin.art,desc:(typeof a.desc==="string"?a.desc.trim().slice(0,80):"")||"你自己加入的太空小站。",category:["財務管理","日常生活","旅遊與健康","其他"].includes(a.category)?a.category:"其他",icon:typeof a.icon==="string"?appUrl(a.icon)||"":"",custom:true});
  }
  const known=new Set([...stock.map(s=>s.path),...own.keys()]);
  const saved=obj?.positions&&typeof obj.positions==="object"?obj.positions:{};

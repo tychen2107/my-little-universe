@@ -1,20 +1,22 @@
 import {stationSkins,resolveSkin,suggestSkin} from "./station-skins.mjs";
-import {layoutKey,appUrl,decodeLayout,readPlaces,landing,vacancySites,protectedOverlap,clinicSite} from "./layout.mjs?v=9-clinic";
+import {layoutKey,appUrl,decodeLayout,readPlaces,landing,vacancySites,protectedOverlap,clinicSite} from "./layout.mjs?v=10-guide";
 import {shiftSky} from "./stars.js?v=7";
 import {length,height,decks,ladders,deck,bound,route} from "./terrain.mjs?v=6";
 const stock=[
- {x:124,floor:"river",name:"厝裡有",art:"station-1.webp",path:"chuliyouhave",desc:"月光碼頭的備品小屋。家裡還有多少，進去看一眼。"},
- {x:413,floor:"river",name:"今天吃什麼",art:"station-2.webp",path:"eat-today",desc:"飯碗食堂就在星海邊。今天吃哪間？"},
- {x:620,floor:"left",name:"雲朵記帳",art:"station-3.webp",path:"cloud-ledger",desc:"把今天的小開銷，交給這朵不會飄走的雲。"},
- {x:974,floor:"right",name:"飲料杯杯",art:"station-4.webp",path:"drink-cup",desc:"喝過的飲料、喜歡的口味，都可以在這裡留一筆。"},
- {x:1005,floor:"river",name:"旅程空間",art:"station-5.webp",path:"travel-ledger",desc:"看看下一趟要去哪裡，或回頭翻翻以前的旅程。"},
- {x:488,floor:"crown",name:"貼貼日曆",art:"station-6.webp",path:"daily-journal",desc:"星海的小手帳屋，貼貼紙、寫日記，也能看看行程。"},
- {x:1233,floor:"right",name:"小金庫",art:"station-7.webp",path:"little-vault",desc:"看看小金庫裡，各筆資產都過得好不好。"},
- {x:1353,floor:"lookout",name:"亭有錢途",art:"station-8.webp",path:"my-life-space",desc:"外幣、基金、保險與旅行帳本都在裡面。"},
- {x:690,floor:"crown",name:"股股有錢賺",art:"station-9.webp",path:"gugu-stock",desc:"分配、持股和股息，可以慢慢整理。"},
- {x:1545,floor:"river",name:"億起有錢",art:"station-10.webp",path:"billion-together",desc:"小屋裡裝著存錢目標、貸款和購屋帳本。"},
- {x:1320,floor:"river",name:"健康人森",art:"station-11.webp",path:"healthy-life",desc:"星海小診所，記下血壓、身體數值與健康提醒。人生漫長，身體健康。"}
+ {x:124,floor:"river",name:"厝裡有",art:"station-1.webp",path:"chuliyouhave",category:"日常生活",icon:"guide-icon-chuliyouhave.png",desc:"管理家中備品、庫存、效期與補貨提醒。"},
+ {x:413,floor:"river",name:"今天吃什麼",art:"station-2.webp",path:"eat-today",category:"日常生活",icon:"guide-icon-eat-today.png",desc:"收藏餐廳、隨機選餐、揪團訂餐。"},
+ {x:620,floor:"left",name:"雲朵記帳",art:"station-3.webp",path:"cloud-ledger",category:"財務管理",icon:"guide-icon-cloud-ledger.png",desc:"記錄日常收入、支出及消費統計。"},
+ {x:974,floor:"right",name:"飲料杯杯",art:"station-4.webp",path:"drink-cup",category:"日常生活",icon:"guide-icon-drink-cup.png",desc:"記錄喝過的飲料、口味及喜好。"},
+ {x:1005,floor:"river",name:"旅程空間",art:"station-5.webp",path:"travel-ledger",category:"旅遊與健康",icon:"guide-icon-travel-ledger.png",desc:"規劃旅遊行程、機酒、旅費及旅遊回憶。"},
+ {x:488,floor:"crown",name:"貼貼日曆",art:"station-6.webp",path:"daily-journal",category:"日常生活",icon:"guide-icon-daily-journal.png",desc:"查看行程、寫日記、貼貼紙及每日打卡。"},
+ {x:1233,floor:"right",name:"小金庫",art:"station-7.webp",path:"little-vault",category:"財務管理",icon:"guide-icon-little-vault.png",desc:"統整所有帳戶餘額與個人資產。"},
+ {x:1353,floor:"lookout",name:"亭有錢途",art:"station-8.webp",path:"my-life-space",category:"財務管理",icon:"guide-icon-my-life-space.webp",desc:"管理外幣、基金、保險及投資損益。"},
+ {x:690,floor:"crown",name:"股股有錢賺",art:"station-9.webp",path:"gugu-stock",category:"財務管理",icon:"guide-icon-gugu-stock.png",desc:"管理股票、ETF、交易紀錄及股息。"},
+ {x:1545,floor:"river",name:"億起有錢",art:"station-10.webp",path:"billion-together",category:"財務管理",icon:"guide-icon-billion-together.png",desc:"規劃存錢目標、購屋及房貸。"},
+ {x:1320,floor:"river",name:"健康人森",art:"station-11.webp",path:"healthy-life",category:"旅遊與健康",icon:"guide-icon-healthy-life.png",desc:"記錄血壓、血糖及日常身體健康狀況。"}
 ];
+const guideGroups=["財務管理","日常生活","旅遊與健康","其他"];
+const guideOrder=["cloud-ledger","little-vault","gugu-stock","my-life-space","billion-together","chuliyouhave","eat-today","drink-cup","daily-journal","travel-ledger","healthy-life"];
 const $=id=>document.getElementById(id),world=$("world"),marker=$("marker"),wash=$("wash"),view=$("view"),mapScroll=$("mapScroll"),panel=$("panel"),enter=$("enter"),note=$("sceneNote");
 const base="https://tychen2107.github.io/";
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -303,18 +305,24 @@ function editOwn(lot,existing){
  const form=build({tag:"form",cls:"yard-form"});
  const name=build({tag:"input",attrs:{id:"yard-name",required:"",maxlength:"20",placeholder:"例如：串串星球"}});
  const url=build({tag:"input",attrs:{id:"yard-url",type:"url",inputmode:"url",required:"",maxlength:"2048",placeholder:"https://"}});
- if(existing){name.value=existing.name;url.value=existing.url;}
+ const category=build({tag:"select",attrs:{id:"yard-category"}});
+ for(const g of guideGroups)category.append(build({tag:"option",text:g,attrs:{value:g}}));
+ category.value=existing?.category??"其他";
+ const desc=build({tag:"input",attrs:{id:"yard-desc",maxlength:"80",placeholder:"例如：記錄手作水晶作品"}});
+ const icon=build({tag:"input",attrs:{id:"yard-icon",type:"url",inputmode:"url",maxlength:"2048",placeholder:"https://（選填）"}});
+ if(existing){name.value=existing.name;url.value=existing.url;desc.value=existing.desc==="你自己加入的太空小站。"?"":existing.desc;icon.value=existing.icon??"";}
  const error=build({tag:"p",cls:"yard-error",attrs:{role:"alert"}});
- form.append(build({tag:"label",text:"小屋名稱",attrs:{for:name.id}}),name,build({tag:"label",text:"App 網址",attrs:{for:url.id}}),url,...(existing?[]:[skinPicker(suggestSkin(own).id)]),build({tag:"small",text:"只存在這個瀏覽器。不會更動原本的 App 資料。"}),error,build({tag:"button",cls:"launch",text:existing?"儲存小屋":"加入小屋",attrs:{type:"submit"}}));
+ form.append(build({tag:"label",text:"小屋名稱",attrs:{for:name.id}}),name,build({tag:"label",text:"App 網址",attrs:{for:url.id}}),url,build({tag:"label",text:"指南分類",attrs:{for:category.id}}),category,build({tag:"label",text:"一句話介紹（選填）",attrs:{for:desc.id}}),desc,build({tag:"label",text:"App 圖示網址（選填）",attrs:{for:icon.id}}),icon,...(existing?[]:[skinPicker(suggestSkin(own).id)]),build({tag:"small",text:"只存在這個瀏覽器。不會更動原本的 App 資料。"}),error,build({tag:"button",cls:"launch",text:existing?"儲存小屋":"加入小屋",attrs:{type:"submit"}}));
  form.onsubmit=e=>{
   e.preventDefault();
-  const v=appUrl(url.value),n=name.value.trim();
+  const v=appUrl(url.value),n=name.value.trim(),iconUrl=icon.value.trim()?appUrl(icon.value):"";
   if(!n||!v){error.textContent="請填屋名和有效的 http 或 https 網址。";return;}
+  if(icon.value.trim()&&!iconUrl){error.textContent="請填有效的圖示網址，或留空使用小屋圖案。";return;}
   const id=existing?.id??"own-"+(globalThis.crypto?.randomUUID?.()??Date.now().toString(36));
   const old=positions,oldPlaces=places;positions={...positions,[lot]:id};
   if(!existing&&offers[lot])places={...places,[lot]:offers[lot]};
   const skin=existing?resolveSkin(existing.skin):chosenSkin(form);
-  own.set(id,{id,name:n,url:v,skin:skin.id,art:skin.art,desc:"你自己加入的太空小站。",custom:true});
+  own.set(id,{id,name:n,url:v,skin:skin.id,art:skin.art,desc:desc.value.trim()||"你自己加入的太空小站。",category:category.value,icon:iconUrl,custom:true});
   if(!persistLayout()){if(existing)own.set(id,existing);else own.delete(id);positions=old;places=oldPlaces;error.textContent="目前無法儲存，原有配置沒變。";return;}
   panel.close();if(adding){adding=false;showEditMode();}else renderHomes();homes.find(el=>el.dataset.lot===lot)?.focus({preventScroll:true});
  };
@@ -375,6 +383,7 @@ function changeLevel(d){
 }
 function show(title,tag,content){
  if(!panel.open)focusBefore=document.activeElement;
+ panel.classList.toggle("guide-panel",title==="星球指南");
  steps=[];held=0;paintControls();
  $("panelTitle").textContent=title;$("panelTag").textContent=tag;$("panelBody").replaceChildren(...content);
  if(!panel.open)panel.showModal();
@@ -403,9 +412,26 @@ function openHouse(s){
  show(s.name,"走進小屋",content);
 }
 function shortcuts(){
- const box=build({tag:"div",cls:"apps-box"});
- for(const s of stops){const a=link(s,"app-link",s.name);a.prepend(img(s));box.append(a);}
- show("快速開 App","不用走路",[box]);
+ const box=build({tag:"div",cls:"guide-list"});
+ const sorted=[...stops].sort((a,b)=>(guideOrder.includes(a.id)?guideOrder.indexOf(a.id):100)-(guideOrder.includes(b.id)?guideOrder.indexOf(b.id):100));
+ for(const group of guideGroups){
+  const items=sorted.filter(s=>(guideGroups.includes(s.category)?s.category:"其他")===group);
+  if(!items.length)continue;
+  const section=build({tag:"section",cls:"guide-group"});
+  section.dataset.category=group;
+  section.append(build({tag:"h3",text:group,cls:"guide-category"}));
+  for(const s of items){
+   const a=link(s,"app-link guide-link","");
+   const icon=build({tag:"img",cls:"guide-icon",attrs:{src:s.icon||s.art,alt:"",draggable:"false",referrerpolicy:"no-referrer"}});
+   icon.onerror=()=>{icon.onerror=null;icon.src=s.art;};
+   const copy=build({tag:"span",cls:"guide-copy"});
+   copy.append(build({tag:"strong",text:s.name}),build({tag:"small",text:s.desc}));
+   a.append(icon,copy,build({tag:"span",cls:"guide-arrow",text:"›",attrs:{"aria-hidden":"true"}}));
+   section.append(a);
+  }
+  box.append(section);
+ }
+ show("星球指南","我的生活星球",[box]);
 }
 $("close").onclick=()=>panel.close();
 panel.addEventListener("click",e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();}});
