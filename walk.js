@@ -384,8 +384,8 @@ function changeLevel(d){
 }
 // Keep navigation state only in memory; browser history carries a boolean marker.
 const planetFrames=[];
-let planetFormBaseline=null,planetRemovingGuard=false;
-const planetBackKey="starseaBack12";
+let planetFormBaseline=null,planetRemovingGuard=false,handling=false,activeDepth=0;
+const planetBackKey="starseaBack13",token=Math.random().toString(36).slice(2);
 function formSnapshot(){
  const form=$("panelBody").querySelector("form");
  if(!form)return null;
@@ -411,14 +411,14 @@ function show(title,tag,content){
  $("close").focus();
  syncPlanetBack();
 }
-function hasPlanetLayer(){return panel.open||!!draft||adding;}
+function depth(){return (draft||adding?1:0)+(panel.open?1+planetFrames.length+($("panelBody").querySelector('[data-confirm="yes"]')?1:0):0);}
+function historyDepth(){const s=history.state;return s?.[planetBackKey]===token&&Number.isSafeInteger(s.backDepth)?s.backDepth:0;}
+function goDepth(delta){if(delta){planetRemovingGuard=true;history.go(delta);}}
 function syncPlanetBack(){
- if(planetRemovingGuard)return;
- if(hasPlanetLayer()){
-  if(!history.state?.[planetBackKey])history.pushState({[planetBackKey]:true},"");
- }else if(history.state?.[planetBackKey]){
-  planetRemovingGuard=true;history.back();
- }
+ if(planetRemovingGuard||handling)return;
+ const want=depth(),current=historyDepth();activeDepth=current;
+ if(want<current){goDepth(want-current);return;}
+ for(let level=current+1;level<=want;level++){history.pushState({...history.state,[planetBackKey]:token,backDepth:level},'');activeDepth=level;}
 }
 function requestPlanetBack(){
  if(panel.open){
@@ -450,10 +450,14 @@ function requestPlanetBack(){
  }
  if(adding)finishEdit();
 }
-window.addEventListener("popstate",()=>{
+window.addEventListener('popstate',()=>{
+ const landed=historyDepth(),prior=activeDepth;activeDepth=landed;
  if(planetRemovingGuard){planetRemovingGuard=false;syncPlanetBack();return;}
- requestPlanetBack();syncPlanetBack();
-});
+ if(landed>=prior){syncPlanetBack();return;}
+ handling=true;try{requestPlanetBack();}finally{handling=false;}
+ const want=depth();if(want>landed&&want<=prior){goDepth(want-landed);return;}
+ syncPlanetBack();
+ });
 window.addEventListener("pageshow",syncPlanetBack);
 function enterHouse(){openHouse(getNear());}
 function openHouse(s){
@@ -468,7 +472,7 @@ function openHouse(s){
   const remove=build({tag:"button",cls:"quick yard-edit",text:"騰空小屋",attrs:{type:"button"}});
   const tip=build({tag:"p",cls:"yard-error",attrs:{role:"status"}});
   remove.onclick=()=>{
-   if(remove.dataset.confirm!=="yes"){remove.dataset.confirm="yes";remove.textContent="確認騰空";tip.textContent="只移除這個入口，不會刪除 App 裡的資料。";return;}
+   if(remove.dataset.confirm!=="yes"){remove.dataset.confirm="yes";remove.textContent="確認騰空";tip.textContent="只移除這個入口，不會刪除 App 裡的資料。";syncPlanetBack();return;}
    const old=positions;positions={...positions,[s.lot]:null};own.delete(s.id);
    if(!persistLayout()){positions=old;own.set(s.id,s);tip.textContent="目前無法儲存，原有配置沒變。";return;}
    visited.delete(s.id);renderHomes(s.lot);panel.close();

@@ -1,10 +1,10 @@
 // Starsea-only static shell; never intercept linked Apps or external images.
-const CACHE="starsea-shell-v1.2-nav";
+const CACHE="starsea-shell-v1.3-nav";
 const FILES=[
   "./",
   "index.html",
-  "walk.js?v=star12-back",
-  "walk.css?v=star12-back",
+  "walk.js?v=star13-back",
+  "walk.css?v=star13-back",
   "layout.mjs?v=10-guide",
   "stars.js?v=7",
   "terrain.mjs?v=6",
