@@ -1,1 +1,91 @@
-const C="universe-v1.3.13",F=["./", "index.html", "app.js", "cloud.js", "manifest.json", "icon-192.png", "icon-512.png", "decor4.svg", "house7.svg", "house1.svg", "cloud.svg", "house5.svg", "house3.svg", "decor2.svg", "decor5.svg", "decor3.svg", "decor1.svg", "house4.svg", "decor0.svg", "house6.svg", "house0.svg", "house2.svg", "planet.svg","decor0.webp","decor5.webp","decor4.webp","house6.webp","house3.webp","house1.webp","house4.webp","decor1.webp","house0.webp","decor3.webp","house5.webp","decor2.webp","house2.webp","terrain-v1310.webp","house8.webp","house9.webp","house10.webp","house11.webp","house12.webp","icon-maskable.png","house7.webp"];self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("universe-")&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin||!new URL(e.request.url).pathname.startsWith(new URL(self.registration.scope).pathname))return;e.respondWith(fetch(e.request,{cache:"reload"}).then(r=>{if(r.ok){let copy=r.clone();caches.open(C).then(c=>c.put(e.request,copy))}return r}).catch(()=>caches.match(e.request).then(r=>r||(e.request.mode==="navigate"?caches.match("index.html"):Response.error()))))});
+// Starsea-only static shell; never intercept linked Apps or external images.
+const CACHE="starsea-shell-v1.2-nav";
+const FILES=[
+  "./",
+  "index.html",
+  "walk.js?v=star12-back",
+  "walk.css?v=star12-back",
+  "layout.mjs?v=10-guide",
+  "stars.js?v=7",
+  "terrain.mjs?v=6",
+  "station-skins.mjs",
+  "starsea.webmanifest?v=2",
+  "starsea-icon-180.png?v=2",
+  "starsea-icon-192.png?v=2",
+  "starsea-icon-512.png?v=2",
+  "starsea-icon-maskable.png?v=2",
+  "blue-astronaut.webp",
+  "critter-bird.webp",
+  "critter-cat.webp",
+  "critter-rabbit.webp",
+  "guide-icon-billion-together.png",
+  "guide-icon-chuliyouhave.png",
+  "guide-icon-cloud-ledger.png",
+  "guide-icon-daily-journal.png",
+  "guide-icon-drink-cup.png",
+  "guide-icon-eat-today.png",
+  "guide-icon-gugu-stock.png",
+  "guide-icon-healthy-life.png",
+  "guide-icon-little-vault.png",
+  "guide-icon-my-life-space.webp",
+  "guide-icon-travel-ledger.png",
+  "hillside-bay.webp",
+  "pink-astronaut.webp",
+  "skin-1.webp",
+  "skin-2.webp",
+  "skin-3.webp",
+  "skin-4.webp",
+  "skin-5.webp",
+  "skin-6.webp",
+  "sky-near.webp",
+  "sky-nebula.webp",
+  "sky-planets.webp",
+  "station-1.webp",
+  "station-10.webp",
+  "station-11.webp",
+  "station-2.webp",
+  "station-3.webp",
+  "station-4.webp",
+  "station-5.webp",
+  "station-6.webp",
+  "station-7.webp",
+  "station-8.webp",
+  "station-9.webp",
+  "station-empty.svg",
+  "terraces.webp",
+  "woodland-wash.webp"
+];
+const ROOT=new URL("./",self.registration.scope);
+const URLS=new Set(FILES.map(file=>new URL(file,ROOT).href));
+const INDEX=new URL("index.html",ROOT).href;
+self.addEventListener("install",event=>{
+ event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(file=>new Request(new URL(file,ROOT),{cache:"reload"})))).then(()=>self.skipWaiting()));
+});
+self.addEventListener("activate",event=>{
+ event.waitUntil((async()=>{
+  const old=(await caches.keys()).filter(key=>key==="universe-v1.3.13"||(key.startsWith("starsea-shell-")&&key!==CACHE));
+  await Promise.all(old.map(key=>caches.delete(key)));
+  await self.clients.claim();
+ })());
+});
+self.addEventListener("fetch",event=>{
+ const req=event.request;
+ if(req.method!=="GET")return;
+ const url=new URL(req.url);
+ if(url.origin!==ROOT.origin||!url.pathname.startsWith(ROOT.pathname))return;
+ const navigation=req.mode==="navigate"&&(url.pathname===ROOT.pathname||url.pathname===new URL(INDEX).pathname);
+ if(!navigation&&!URLS.has(url.href))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  if(navigation){
+   try{
+    const res=await fetch(req);
+    if(res.ok)await cache.put(INDEX,res.clone());
+    return res;
+   }catch{
+    return (await cache.match(INDEX))??Response.error();
+   }
+  }
+  return (await cache.match(req))??fetch(req);
+ })());
+});

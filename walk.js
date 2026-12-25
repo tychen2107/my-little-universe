@@ -183,6 +183,7 @@ function showEditMode(){
  document.querySelector(".game").classList.toggle("moving-homes",!!draft);
  document.querySelector(".game").classList.toggle("adding-homes",adding);
  renderHomes();
+ syncPlanetBack();
  if(adding&&!Object.keys(offers).length)showEditNote("目前沒有空屋可用。自訂小站可先騰空，或搬開太靠近空屋的站。");
  else if(adding||draft)showEditNote();
 }
@@ -339,7 +340,7 @@ if(!Object.hasOwn(oldPositions??{},"healthy-life")){
 }
 $("moveHomes").onclick=()=>beginEdit("move");
 $("addHomes").onclick=()=>beginEdit("add");
-$("cancelMove").onclick=()=>finishEdit();
+$("cancelMove").onclick=()=>requestPlanetBack();
 $("saveMove").onclick=()=>finishEdit(true);
 renderHomes();
 const roles=[
@@ -381,14 +382,79 @@ function changeLevel(d){
  if(!l){note.textContent=d<0?"已經在最高一層":"已經在最下面一層";return;}
  go(l.x,floor,[{x:l.x,ladder:l.id,to:d<0?l.hi:l.lo}]);
 }
-function show(title,tag,content){
- if(!panel.open)focusBefore=document.activeElement;
- panel.classList.toggle("guide-panel",title==="星球指南");
- steps=[];held=0;paintControls();
- $("panelTitle").textContent=title;$("panelTag").textContent=tag;$("panelBody").replaceChildren(...content);
- if(!panel.open)panel.showModal();
- $("close").focus();
+// Keep navigation state only in memory; browser history carries a boolean marker.
+const planetFrames=[];
+let planetFormBaseline=null,planetRemovingGuard=false;
+const planetBackKey="starseaBack12";
+function formSnapshot(){
+ const form=$("panelBody").querySelector("form");
+ if(!form)return null;
+ return JSON.stringify([...form.querySelectorAll("input,select,textarea")].map(el=>[el.value,el.type==="radio"||el.type==="checkbox"?el.checked:null]));
 }
+function panelFrame(){
+ return {title:$("panelTitle").textContent,tag:$("panelTag").textContent,nodes:[...$("panelBody").childNodes],scroll:panel.scrollTop,focus:document.activeElement,baseline:planetFormBaseline};
+}
+function setPlanetPanel(title,tag,content){
+ panel.classList.toggle("guide-panel",title==="星球指南");
+ $("panelTitle").textContent=title;$("panelTag").textContent=tag;$("panelBody").replaceChildren(...content);
+ $("close").setAttribute("aria-label",planetFrames.length?"返回上一層":"關閉");
+ $("close").textContent=planetFrames.length?"‹":"×";
+}
+function show(title,tag,content){
+ if(panel.open)planetFrames.push(panelFrame());
+ else{planetFrames.length=0;focusBefore=document.activeElement;}
+ steps=[];held=0;paintControls();
+ setPlanetPanel(title,tag,content);
+ planetFormBaseline=formSnapshot();
+ if(!panel.open)panel.showModal();
+ panel.scrollTop=0;
+ $("close").focus();
+ syncPlanetBack();
+}
+function hasPlanetLayer(){return panel.open||!!draft||adding;}
+function syncPlanetBack(){
+ if(planetRemovingGuard)return;
+ if(hasPlanetLayer()){
+  if(!history.state?.[planetBackKey])history.pushState({[planetBackKey]:true},"");
+ }else if(history.state?.[planetBackKey]){
+  planetRemovingGuard=true;history.back();
+ }
+}
+function requestPlanetBack(){
+ if(panel.open){
+  if(planetFormBaseline!==null&&formSnapshot()!==planetFormBaseline&&!confirm("尚未儲存的修改將會放棄，確定返回？"))return;
+  const pending=$("panelBody").querySelector('[data-confirm="yes"]');
+  if(pending){
+   pending.dataset.confirm="";pending.textContent="騰空小屋";
+   const tip=$("panelBody").querySelector(".yard-error");if(tip)tip.textContent="";
+   return;
+  }
+  const previous=planetFrames.pop();
+  if(previous){
+   setPlanetPanel(previous.title,previous.tag,previous.nodes);
+   planetFormBaseline=previous.baseline;
+   panel.scrollTop=previous.scroll;
+   if(previous.focus?.isConnected)previous.focus.focus({preventScroll:true});else $("close").focus();
+  }else panel.close();
+  return;
+ }
+ if(draft){
+  const changed=JSON.stringify(draft)!==JSON.stringify(places)||JSON.stringify(draftPets)!==JSON.stringify(pets);
+  if(changed&&!confirm("小屋或動物的位置還沒儲存，確定放棄這次搬動？"))return;
+  if(drag){
+   const q=drag;
+   finishHouseDrag({pointerId:q.id},false);
+   if(q.el.hasPointerCapture?.(q.id))q.el.releasePointerCapture(q.id);
+  }
+  finishEdit();return;
+ }
+ if(adding)finishEdit();
+}
+window.addEventListener("popstate",()=>{
+ if(planetRemovingGuard){planetRemovingGuard=false;syncPlanetBack();return;}
+ requestPlanetBack();syncPlanetBack();
+});
+window.addEventListener("pageshow",syncPlanetBack);
 function enterHouse(){openHouse(getNear());}
 function openHouse(s){
  if(!s||panel.open)return;
@@ -433,9 +499,10 @@ function shortcuts(){
  }
  show("星球指南","我的生活星球",[box]);
 }
-$("close").onclick=()=>panel.close();
-panel.addEventListener("click",e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();}});
-panel.addEventListener("close",()=>focusBefore?.focus());
+$("close").onclick=()=>{requestPlanetBack();syncPlanetBack();};
+panel.addEventListener("cancel",e=>{e.preventDefault();requestPlanetBack();syncPlanetBack();});
+panel.addEventListener("click",e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){requestPlanetBack();syncPlanetBack();}}});
+panel.addEventListener("close",()=>{if(panel.open)return;planetFrames.length=0;planetFormBaseline=null;focusBefore?.focus({preventScroll:true});syncPlanetBack();});
 $("quick").onclick=shortcuts;enter.onclick=enterHouse;
 const joy=$("joystick"),stick=$("stick");
 let pointer=null,stickZone="",stickV=0,lockedDir=0;
@@ -599,3 +666,6 @@ function tick(now){
  requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+
+// Register the current starsea shell, rather than the legacy planet app shell.
+if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("星海離線快取尚未就緒",e));}
